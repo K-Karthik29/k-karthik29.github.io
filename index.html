@@ -347,5 +347,56 @@
     URL.revokeObjectURL(a.href);
   });
 </script>
+    <script>
+(function () {
+  const list = document.getElementById("ideas-list");
+  const textBox = document.getElementById("idea-text");
+  const nameBox = document.getElementById("idea-name");
+  const postBtn = document.getElementById("post-idea");
+
+  let ideas = [];
+  try {
+    ideas = JSON.parse(localStorage.getItem("ideas")) || [];
+  } catch (e) {}
+
+  function render() {
+    list.innerHTML = "";
+    ideas.forEach(function (idea) {
+      const card = document.createElement("div");
+      card.className = "idea-card";
+
+      const author = document.createElement("p");
+      author.className = "idea-author";
+      author.textContent = idea.name || "Anonymous";
+
+      const body = document.createElement("p");
+      body.className = "idea-body";
+      body.textContent = idea.text;
+
+      card.appendChild(author);
+      card.appendChild(body);
+      list.appendChild(card);
+    });
+  }
+
+  postBtn.addEventListener("click", function () {
+    const text = textBox.value.trim();
+    if (!text) {
+      textBox.focus();
+      return;
+    }
+
+    ideas.unshift({ name: nameBox.value.trim(), text: text });
+    try {
+      localStorage.setItem("ideas", JSON.stringify(ideas));
+    } catch (e) {}
+
+    textBox.value = "";
+    render();
+  });
+
+  render();
+})();
+</script>
 </body>
 </html>
