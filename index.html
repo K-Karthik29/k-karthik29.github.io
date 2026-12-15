@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Karthik Karanam | Fresher Java Full Stack &amp; Backend Developer</title>
     <meta class="editor-ui" name="description" content="Karthik Karanam – Java fresher and immediate joiner. Java Developer, Full Stack Developer and Backend Developer skilled in Spring Boot, Spring MVC and MySQL.">
@@ -198,14 +198,28 @@
     Share it here.
   </p>
 
-  <div class="ideas-form">
-    <input type="text" id="idea-name" placeholder="Your name (optional)">
-    <textarea id="idea-text" rows="4" placeholder="Write your idea or problem here..."></textarea>
+  <div class="ideas-form editor-ui">
+    <input type="text" id="idea-name" maxlength="40" placeholder="Your name (optional)">
+    <textarea id="idea-text" rows="4" maxlength="500" placeholder="Write your idea or problem here..."></textarea>
     <button id="post-idea">Post Idea</button>
   </div>
 
-  <div id="ideas-list"></div>
+  <div class="idea-card owner-idea">
+    <p class="idea-author">Karthik Karanam · Site owner</p>
+    <p class="idea-body"><strong>💡 Idea: Call to Unlock</strong>
+
+Many of us lose hours to Instagram, and a normal time limit is easy to ignore. Here is a limit that gives something back:
+
+• Set a daily time limit for the app.
+• When you reach it, the app locks.
+• To unlock 30 more minutes for that day, call 5 different contacts and talk to each of them for at least 2 minutes.
+
+Instead of scrolling alone, you reconnect with real people. Extra screen time has to be earned, so you only use it when it really matters.</p>
+  </div>
+
+  <div id="ideas-list" class="editor-ui"></div>
 </section>
+
 <section id="contact">
 <div class="contact-buttons">
   <a href="tel:+918074136316" class="contact-btn call" aria-label="Call me">
@@ -347,7 +361,7 @@
     URL.revokeObjectURL(a.href);
   });
 </script>
-    <script>
+<script>
 (function () {
   const list = document.getElementById("ideas-list");
   const textBox = document.getElementById("idea-text");
@@ -397,6 +411,88 @@
 
   render();
 })();
+</script>
+<script type="module" class="editor-ui">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "PASTE_HERE",
+    authDomain: "PASTE_HERE",
+    projectId: "PASTE_HERE",
+    storageBucket: "PASTE_HERE",
+    messagingSenderId: "PASTE_HERE",
+    appId: "PASTE_HERE"
+  };
+
+  const db = getFirestore(initializeApp(firebaseConfig));
+  const ideasRef = collection(db, "ideas");
+
+  const list = document.getElementById("ideas-list");
+  const textBox = document.getElementById("idea-text");
+  const nameBox = document.getElementById("idea-name");
+  const postBtn = document.getElementById("post-idea");
+
+  // Shows every visitor's ideas live, newest first
+  onSnapshot(
+    query(ideasRef, orderBy("createdAt", "desc"), limit(50)),
+    function (snapshot) {
+      list.innerHTML = "";
+      snapshot.forEach(function (doc) {
+        const idea = doc.data();
+
+        const card = document.createElement("div");
+        card.className = "idea-card";
+
+        const author = document.createElement("p");
+        author.className = "idea-author";
+        author.textContent = idea.name || "Anonymous";
+
+        const body = document.createElement("p");
+        body.className = "idea-body";
+        body.textContent = idea.text;
+
+        card.appendChild(author);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+    },
+    function (error) {
+      list.textContent = "Could not load ideas right now.";
+      console.error(error);
+    }
+  );
+
+  postBtn.addEventListener("click", async function () {
+    const text = textBox.value.trim();
+    if (!text) {
+      textBox.focus();
+      return;
+    }
+
+    const last = Number(localStorage.getItem("lastIdeaAt") || 0);
+    if (Date.now() - last < 30000) {
+      alert("Please wait a few seconds before posting again.");
+      return;
+    }
+
+    postBtn.disabled = true;
+    try {
+      await addDoc(ideasRef, {
+        name: nameBox.value.trim().slice(0, 40),
+        text: text.slice(0, 500),
+        createdAt: serverTimestamp()
+      });
+      localStorage.setItem("lastIdeaAt", String(Date.now()));
+      textBox.value = "";
+    } catch (error) {
+      alert("Sorry, your idea could not be posted. Please try again.");
+      console.error(error);
+    }
+    postBtn.disabled = false;
+  });
 </script>
 </body>
 </html>
